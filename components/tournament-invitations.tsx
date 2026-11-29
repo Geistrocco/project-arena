@@ -1,7 +1,75 @@
+import Link from "next/link";
 import {createClient} from "@/lib/supabase/server";
 import {InvitationLinkControls,InvitationReview} from "./tournament-invitation-controls";
 type Row={closed:boolean;team_id:string;team:string;category:string;season:string;id:string|null;status:"pending"|"accepted"|"declined"|null;revoked:boolean;expires:string|null;responses:{user_id:string;contact:string;phone:string;email:string;note:string;decision:string;review:string}[]};
-export async function TournamentInvitations({slug}:{slug:string}) {
- const {data,error}=await (await createClient()).rpc("list_tournament_invitations",{p_slug:slug});
- return <section id="pozvanky" className="mt-8 scroll-mt-40 rounded-3xl border bg-white p-6"><h2 className="text-2xl font-black">Pozvánky družstvám</h2><p className="mt-2 text-sm text-slate-600">Priprav odkaz a pošli ho trénerovi. Vybrané družstvo ešte neznamená potvrdenú účasť. Nového trénera over podľa kontaktu; samotný odkaz mu nedáva oprávnenia na tím.</p>{error?<p role="alert">Pozvánky sa nepodarilo načítať.</p>:(data as Row[]??[]).map(i=><article key={i.team_id} className="mt-5 rounded-2xl border p-4"><h3 className="font-bold">{i.team}</h3><p className="text-sm">{i.category} · {i.season}</p><p className="mt-2 font-bold">{i.status==="accepted"?"Účasť potvrdená":i.status==="declined"?"Pozvánka odmietnutá":i.responses.some(r=>r.review==="pending")?"Čaká na overenie zastupovania":i.id?"Čaká na odpoveď":"Odkaz ešte nebol pripravený"}</p>{i.revoked&&<p>Odkaz je zneplatnený.</p>}{i.expires&&<p className="text-sm text-slate-500">Platnosť odkazu do {new Date(i.expires).toLocaleDateString("sk-SK",{timeZone:"Europe/Bratislava"})}</p>}{!i.closed&&<InvitationLinkControls slug={slug} team={i.team_id} name={i.team} hasLink={Boolean(i.id&&!i.revoked)}/>}{i.responses.map(r=><div className="mt-4 border-t pt-3" key={r.user_id}><p>{r.contact} · {r.email} · {r.phone}</p><p>{r.decision==="accepted"?"Chce potvrdiť účasť":"Chce odmietnuť pozvánku"} · {r.review==="pending"?"Čaká na overenie":r.review==="approved"?"Overené":"Zamietnuté"}</p>{r.note&&<p>{r.note}</p>}{!i.closed&&r.review==="pending"&&i.status==="pending"&&i.id&&<InvitationReview slug={slug} id={i.id} user={r.user_id}/>}</div>)}</article>)}{!error&&!(data as Row[]??[]).length&&<p className="mt-4">Najprv v úprave turnaja vyber konkrétne družstvá s kategóriou. Pre starší výber celého klubu odkaz nemožno vytvoriť.</p>}</section>;
+const filters = {
+  all: "Všetky",
+  review: "Na overenie",
+  waiting: "Čakajú na odpoveď",
+  prepare: "Bez aktívneho odkazu",
+  accepted: "Potvrdené",
+  declined: "Odmietnuté",
+} as const;
+type Filter = keyof typeof filters;
+
+function invitationState(row: Row, now: number): Exclude<Filter, "all"> {
+  if (row.status === "accepted" || row.status === "declined") return row.status;
+  if (!row.id || row.revoked || !row.expires || Date.parse(row.expires) <= now) return "prepare";
+  if (row.responses.some(response => response.review === "pending")) return "review";
+  return "waiting";
+}
+
+export async function TournamentInvitations({ slug, filter }: { slug: string; filter?: string }) {
+  const { data, error } = await (await createClient()).rpc("list_tournament_invitations", { p_slug: slug });
+  const active: Filter = filter && Object.hasOwn(filters, filter) ? filter as Filter : "all";
+  const now = new Date().getTime();
+  const order = ["review", "prepare", "waiting", "accepted", "declined"];
+  const rows = ((data ?? []) as Row[]).map(row => ({
+    row,
+    state: invitationState(row, now),
+    activeLink: Boolean(row.id && !row.revoked && row.expires && Date.parse(row.expires) > now),
+  })).sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || a.row.team.localeCompare(b.row.team, "sk"));
+  const visible = rows.filter(({ state }) => active === "all" || state === active);
+  return (
+    <section id="pozvanky" className="mt-8 scroll-mt-40 rounded-3xl border bg-white p-6">
+      <h2 className="text-2xl font-black">Pozvánky družstvám</h2>
+      {error ? <p role="alert" className="mt-4">Pozvánky sa nepodarilo načítať.</p> : rows.length === 0 ? (
+        <p className="mt-4">Najprv v úprave turnaja vyber konkrétne družstvá s kategóriou.</p>
+      ) : (
+        <>
+          <nav aria-label="Stav pozvánok" className="mt-4 flex flex-wrap gap-2">
+            {(Object.keys(filters) as Filter[]).map(key => (
+              <Link key={key} href={`?pozvanky=${key}#pozvanky`} aria-current={active === key ? "true" : undefined}
+                className={active === key ? "btn-primary" : "btn-secondary"}>
+                {filters[key]} ({key === "all" ? rows.length : rows.filter(item => item.state === key).length})
+              </Link>
+            ))}
+          </nav>
+          {visible.length === 0 && <p className="mt-4">V tomto stave nie sú žiadne pozvánky.</p>}
+          {visible.map(({ row, state, activeLink }) => (
+            <article key={row.team_id} className="mt-5 rounded-2xl border p-4">
+              <h3 className="font-bold">{row.team}</h3>
+              <p className="text-sm">{row.category} · {row.season}</p>
+              <p className="mt-2 font-bold">{filters[state]}</p>
+              {row.revoked && <p>Odkaz je zneplatnený.</p>}
+              {!row.revoked && row.expires && <p className="text-sm text-slate-500">
+                {activeLink ? "Platnosť odkazu do" : "Platnosť odkazu skončila"} {new Date(row.expires).toLocaleDateString("sk-SK", { timeZone: "Europe/Bratislava" })}
+              </p>}
+              {!row.closed && <InvitationLinkControls slug={slug} team={row.team_id} name={row.team} hasLink={activeLink}/>}
+              {row.responses.map(response => (
+                <div className="mt-4 border-t pt-3" key={response.user_id}>
+                  <p>{response.contact} · {response.email} · {response.phone}</p>
+                  <p>{response.decision === "accepted" ? "Chce potvrdiť účasť" : "Chce odmietnuť pozvánku"} · {response.review === "pending" ? "Čaká na overenie" : response.review === "approved" ? "Overené" : "Zamietnuté"}</p>
+                  {response.note && <p>{response.note}</p>}
+                  {!row.closed && activeLink && row.status === "pending" && response.review === "pending" && row.id && (
+                    <InvitationReview slug={slug} id={row.id} user={response.user_id}/>
+                  )}
+                </div>
+              ))}
+            </article>
+          ))}
+        </>
+      )}
+    </section>
+  );
 }
