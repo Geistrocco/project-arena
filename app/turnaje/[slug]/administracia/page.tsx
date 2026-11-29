@@ -4,6 +4,7 @@ import { TournamentIncidentsPanel } from "@/components/tournament-incidents";
 import { TournamentTieDecisions } from "@/components/tournament-tie-decisions";
 import { TournamentApplications } from "@/components/tournament-applications";
 import Link from "next/link";
+import { ArrowIcon, CalendarIcon, CheckIcon, PinIcon, TrophyIcon, UsersIcon } from "@/components/icons";
 import { notFound } from "next/navigation";
 import { TournamentPlan } from "@/components/tournament-plan";
 import { TournamentScorekeepers } from "@/components/tournament-scorekeepers";
@@ -23,37 +24,91 @@ export default async function TournamentAdministration({ params, searchParams }:
   const teams = new Set(plan.groups.flatMap((group) => group.teams.map((team) => team.team_name))).size;
   const dateTime = new Intl.DateTimeFormat("sk-SK", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Bratislava" });
 
-  return <section className="mx-auto max-w-7xl px-5 py-10 lg:px-8 lg:py-14">
+  const matchCount = plan.matches.length;
+  const completion = matchCount ? Math.round(finished * 100 / matchCount) : 0;
+  const teamTournament = plan.canManage && tournament.sport !== "Tenis";
+  const navigation = [
+    { label: "Prehľad", href: "#prehlad" },
+    ...(teamTournament ? [
+      { label: "Pozvánky", href: "#pozvanky" },
+      { label: "Prihlášky tímov", href: "#prihlaska" },
+      { label: "Rozlosovanie", href: `/turnaje/${slug}/rozlosovanie` },
+    ] : []),
+    { label: "Zápasy a výsledky", href: "#zapasy" },
+    ...(plan.canManage ? [
+      { label: "Poverené osoby", href: "#poverenia" },
+      { label: "História zmien", href: "#historia" },
+    ] : []),
+  ];
+
+  return <section className="mx-auto max-w-screen-2xl px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
     {query.stav === "upraveny" && <p className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 font-bold text-emerald-800" role="status">Zmeny turnaja boli uložené a harmonogram bol aktualizovaný.</p>}
-    <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-      <div><Link className="text-sm font-bold text-slate-500 hover:text-arena-700" href="/moje-turnaje">← Moje turnaje</Link><p className="eyebrow mt-6">{plan.canManage ? "Administrácia turnaja" : "Zadávanie výsledkov"}</p><h1 className="mt-3 text-4xl font-black tracking-[-0.03em] sm:text-5xl">{tournament.name}</h1><p className="mt-3 text-slate-600">{tournament.displayDate} · {tournament.city}</p></div>
-      <div className="flex flex-wrap gap-3"><Link className="btn-secondary" href={`/turnaje/${slug}`}>Verejná stránka</Link>{plan.canManage && !plan.lockedAt && <Link className="btn-primary" href={`/turnaje/${slug}/upravit`}>Upraviť turnaj</Link>}</div>
+    <header id="prehlad" className="scroll-mt-28 overflow-hidden rounded-[2rem] bg-[#13291f] px-6 py-7 text-white sm:px-10 sm:py-10">
+      <Link className="inline-flex text-sm font-bold text-emerald-100/80 hover:text-white" href="/moje-turnaje">← Moje turnaje</Link>
+      <div className="mt-7 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+        <div>
+          <p className="text-sm font-bold text-emerald-200">{plan.canManage ? "Administrácia turnaja" : "Zadávanie výsledkov"}</p>
+          <h1 className="mt-2 break-words text-3xl font-black tracking-tight sm:text-5xl">{tournament.name}</h1>
+          <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-emerald-50">
+            <span className="inline-flex items-center gap-2"><CalendarIcon className="size-4"/>{tournament.displayDate}</span>
+            <span className="inline-flex items-center gap-2"><PinIcon className="size-4"/>{tournament.city}</span>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <Link className="btn-secondary bg-white/95" href={`/turnaje/${slug}`}>Stránka turnaja <ArrowIcon className="size-4"/></Link>
+          {plan.canManage && !plan.lockedAt && <Link className="btn-primary" href={`/turnaje/${slug}/upravit`}>Upraviť turnaj</Link>}
+        </div>
+      </div>
+    </header>
+
+    <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-[12rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)]">
+      <aside className="min-w-0">
+        <nav className="flex gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 lg:sticky lg:top-24 lg:flex-col" aria-label="Rýchla navigácia administráciou">
+          {navigation.map(item => <Link key={item.href} href={item.href} className="flex shrink-0 items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 focus-visible:outline focus-visible:outline-emerald-600">
+            {item.label}<ArrowIcon className="hidden size-4 shrink-0 lg:block"/>
+          </Link>)}
+        </nav>
+      </aside>
+      <div className="min-w-0">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <Stat icon={<UsersIcon/>} label={tournament.sport === "Tenis" ? "Hráči / dvojice v rozpise" : "Miesta v rozpise"} value={String(teams)} />
+          <Stat icon={<CalendarIcon/>} label="Zápasy v rozpise" value={String(matchCount)} />
+          <Stat icon={<CheckIcon/>} label="Výsledky zapísané" value={String(finished)} />
+          <Stat icon={<TrophyIcon/>} label="Zápasy bez výsledku" value={String(matchCount - finished)} />
+        </div>
+        <section className="mt-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="priebeh-turnaja">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="priebeh-turnaja" className="text-lg font-extrabold">Priebeh turnaja</h2>
+            <p className="text-sm font-semibold tabular-nums text-slate-600">{finished} z {matchCount} zápasov</p>
+          </div>
+          {matchCount > 0 ? <>
+            <progress className="mt-3 block h-3 w-full overflow-hidden rounded-full accent-emerald-600 [&::-webkit-progress-bar]:bg-slate-100 [&::-webkit-progress-value]:bg-emerald-600 [&::-moz-progress-bar]:bg-emerald-600" aria-labelledby="priebeh-turnaja" value={finished} max={matchCount}/>
+            <p className="mt-2 text-sm font-bold text-emerald-800">{completion} % so zapísaným výsledkom</p>
+          </> : <p className="mt-2 text-sm text-slate-600">Rozpis zatiaľ neobsahuje zápasy.</p>}
+        </section>
+
+        {teamTournament && <TournamentWorkflow slug={slug} date={tournament.date} finished={finished} matchCount={matchCount} locked={Boolean(plan.lockedAt)}/>}
+        <div className="mt-8"><TournamentResultStatus lockedAt={plan.lockedAt} finished={plan.matches.length > 0 && finished === plan.matches.length} /></div>
+        {plan.canManage && <div id="potvrdenie-vysledkov" className="scroll-mt-40"><TournamentResultLock slug={slug} lockedAt={plan.lockedAt} unfinished={plan.matches.filter((m) => m.status !== "finished" || m.home_score === null || m.away_score === null).length} matchCount={plan.matches.length} /></div>}
+        {plan.canManage && tournament.sport !== "Tenis" && <TournamentInvitations slug={slug} filter={query.pozvanky}/>}
+        {plan.canManage && tournament.sport !== "Tenis" && <div className="mt-8"><TournamentApplications slug={slug} admin/></div>}
+        {plan.canManage && tournament.sport !== "Tenis" && <TournamentIncidentsPanel slug={slug} groups={plan.groups} matches={plan.matches} incidents={plan.incidents} locked={Boolean(plan.lockedAt)} sport={tournament.sport}/>}
+        {plan.canManage && <TournamentTieDecisions slug={slug} groups={plan.groups} matches={plan.matches} locked={Boolean(plan.lockedAt)}/>}
+        <div id="zapasy" className="mt-10 scroll-mt-40"><TournamentPlan incidents={plan.incidents} embedded slug={slug} groups={plan.groups} matches={plan.matches} canManage={plan.canManage} canScore={plan.canScore && !plan.lockedAt} resultsLocked={Boolean(plan.lockedAt)} /></div>
+
+        {plan.canManage && <div id="poverenia" className="mt-10 grid scroll-mt-40 gap-8 xl:grid-cols-[1.2fr_0.8fr]">
+          <TournamentScorekeepers embedded slug={slug} scorekeepers={plan.scorekeepers} />
+          <section id="historia" className="scroll-mt-40 rounded-3xl border border-slate-200 bg-white p-6 shadow-card sm:p-8"><h2 className="mt-2 text-2xl font-extrabold">História zmien</h2><p className="mt-2 text-sm text-slate-600">Posledné zmeny výsledkov a oprávnení.</p><div className="mt-6 space-y-4">{plan.auditEvents.map((event) => <div className="border-b border-slate-100 pb-4 last:border-0 last:pb-0" key={event.id}><div className="flex items-start justify-between gap-3"><p className="font-bold text-ink">{event.title}</p><time className="shrink-0 text-xs text-slate-400">{dateTime.format(new Date(event.createdAt))}</time></div><p className="mt-1 text-sm text-slate-600">{event.detail}</p></div>)}{plan.auditEvents.length === 0 && <p className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">Zatiaľ nebola zaznamenaná žiadna zmena.</p>}</div></section>
+        </div>}
+      </div>
     </div>
-
-    {plan.canManage&&tournament.sport!=="Tenis"&&<TournamentWorkflow slug={slug} date={tournament.date} finished={finished} matchCount={plan.matches.length} locked={Boolean(plan.lockedAt)}/>}
-    <nav className="mt-6 flex flex-wrap gap-2" aria-label="Rýchla navigácia administráciou">{plan.canManage&&tournament.sport!=="Tenis"&&<><Link className="btn-secondary" href="#prihlaska">Prihlášky tímov</Link><Link className="btn-secondary" href={`/turnaje/${slug}/rozlosovanie`}>Účastníci a rozlosovanie</Link></>}<Link className="btn-secondary" href="#zapasy">Zápasy a výsledky</Link>{plan.canManage&&<Link className="btn-secondary" href="#poverenia">Poverené osoby</Link>}</nav>
-
-    <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <Stat label={tournament.sport === "Tenis" ? "Hráči / dvojice" : "Miesta v rozpise"} value={String(teams)} />
-      <Stat label="Zápasy" value={String(plan.matches.length)} />
-      <Stat label="Odohrané" value={`${finished}/${plan.matches.length}`} />
-      <Stat label="Poverené osoby" value={String(plan.scorekeepers.length)} />
-    </div>
-
-    <div className="mt-8"><TournamentResultStatus lockedAt={plan.lockedAt} finished={plan.matches.length > 0 && finished === plan.matches.length} /></div>
-    {plan.canManage && <div id="potvrdenie-vysledkov" className="scroll-mt-40"><TournamentResultLock slug={slug} lockedAt={plan.lockedAt} unfinished={plan.matches.filter((m) => m.status !== "finished" || m.home_score === null || m.away_score === null).length} matchCount={plan.matches.length} /></div>}
-    {plan.canManage && tournament.sport !== "Tenis" && !plan.lockedAt && !plan.matches.some(m=>m.status==="finished"||m.home_score!==null||m.away_score!==null) && <div className="mt-8 rounded-2xl border border-arena-200 bg-arena-50 p-5"><h2 className="text-xl font-extrabold">Účastníci a rozlosovanie</h2><p className="mt-2 text-sm text-slate-600">Skontroluj prijaté a ručne pridané tímy, pozri náhľad skupín a uzavri prihlášky. Existujúce výsledky sú chránené.</p><Link className="btn-primary mt-4" href={`/turnaje/${slug}/rozlosovanie`}>Pripraviť rozlosovanie z účastníkov</Link></div>}
-    {plan.canManage && tournament.sport !== "Tenis" && <TournamentInvitations slug={slug} filter={query.pozvanky}/>}
-    {plan.canManage && tournament.sport !== "Tenis" && <div className="mt-8"><TournamentApplications slug={slug} admin/></div>}
-    {plan.canManage && tournament.sport !== "Tenis" && <TournamentIncidentsPanel slug={slug} groups={plan.groups} matches={plan.matches} incidents={plan.incidents} locked={Boolean(plan.lockedAt)} sport={tournament.sport}/>}
-    {plan.canManage && <TournamentTieDecisions slug={slug} groups={plan.groups} matches={plan.matches} locked={Boolean(plan.lockedAt)}/>}
-    <div id="zapasy" className="mt-10 scroll-mt-40"><TournamentPlan incidents={plan.incidents} embedded slug={slug} groups={plan.groups} matches={plan.matches} canManage={plan.canManage} canScore={plan.canScore && !plan.lockedAt} resultsLocked={Boolean(plan.lockedAt)} /></div>
-
-    {plan.canManage && <div id="poverenia" className="mt-10 grid scroll-mt-40 gap-8 xl:grid-cols-[1.2fr_0.8fr]">
-      <TournamentScorekeepers embedded slug={slug} scorekeepers={plan.scorekeepers} />
-      <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-card sm:p-8"><p className="eyebrow">Kontrola</p><h2 className="mt-2 text-2xl font-extrabold">História zmien</h2><p className="mt-2 text-sm text-slate-600">Posledné zmeny výsledkov a oprávnení.</p><div className="mt-6 space-y-4">{plan.auditEvents.map((event) => <div className="border-b border-slate-100 pb-4 last:border-0 last:pb-0" key={event.id}><div className="flex items-start justify-between gap-3"><p className="font-bold text-ink">{event.title}</p><time className="shrink-0 text-xs text-slate-400">{dateTime.format(new Date(event.createdAt))}</time></div><p className="mt-1 text-sm text-slate-600">{event.detail}</p></div>)}{plan.auditEvents.length === 0 && <p className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">Zatiaľ nebola zaznamenaná žiadna zmena.</p>}</div></section>
-    </div>}
   </section>;
 }
 
-function Stat({ label, value }: { label: string; value: string }) { return <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><p className="text-xs font-extrabold uppercase tracking-[0.12em] text-slate-500">{label}</p><p className="mt-2 text-3xl font-black text-ink">{value}</p></div>; }
+function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+  return <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+    <span className="grid size-9 place-items-center rounded-xl bg-emerald-50 text-emerald-800">{icon}</span>
+    <p className="mt-3 text-3xl font-black tabular-nums text-ink">{value}</p>
+    <p className="mt-1 text-sm font-semibold text-slate-600">{label}</p>
+  </div>;
+}
