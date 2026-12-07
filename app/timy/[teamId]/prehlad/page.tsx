@@ -59,6 +59,11 @@ export default async function TeamDashboardPage({ params, searchParams }: {
     .filter((item) => item.status === "open" && new Date(item.starts_at).getTime() >= now)
     .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime());
   const nextEvent = upcoming[0];
+  const nextRoster = canManage && nextEvent
+    ? await supabase.rpc("get_nomination_roster_v3", { p_nomination_id: nextEvent.nomination_id })
+    : null;
+  const nextPlayers = nextRoster?.error ? null : nextRoster?.data as ChildResponse[] | null | undefined;
+
   const childEvents = !canManage && team.ownPlayerIds.length
     ? await Promise.all(upcoming.slice(0, 8).map(async event => {
       const { data, error } = await supabase.rpc("get_nomination_roster_v3", { p_nomination_id: event.nomination_id });
@@ -85,12 +90,27 @@ export default async function TeamDashboardPage({ params, searchParams }: {
     </nav>}
 
     {canManage ? (
-    <div className="mt-8 rounded-3xl bg-ink p-6 text-white shadow-sm sm:p-8">{nextEvent ? <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-arena-400">Najbližšie · {eventNames[nextEvent.event_type]}</p><h2 className="mt-3 text-2xl font-extrabold">{nextEvent.title}</h2><p className="mt-2 text-slate-300">{dateTime.format(new Date(nextEvent.starts_at))}{nextEvent.location ? ` · ${nextEvent.location}` : ""}</p><div className="mt-4 flex flex-wrap gap-2 text-sm font-bold">
-      <span className="rounded-full bg-emerald-400/20 px-3 py-1 text-emerald-100">Prídu {nextEvent.accepted_count}</span>
-      <span className="rounded-full bg-rose-400/20 px-3 py-1 text-rose-100">Neprídu {nextEvent.declined_count}</span>
-      <span className="rounded-full bg-amber-300/20 px-3 py-1 text-amber-100">Čaká sa {nextEvent.pending_count}</span>
-    </div></div><Link className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-6 text-sm font-extrabold text-ink transition hover:bg-slate-100" href={`/nominacie/${nextEvent.nomination_id}`}>Otvoriť detail <ArrowIcon className="h-4 w-4" /></Link></div> : <div><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-arena-400">Najbližšia udalosť</p><h2 className="mt-3 text-2xl font-extrabold">Kalendár je zatiaľ voľný</h2><p className="mt-2 text-slate-300">Nové tréningy, zápasy a turnaje sa zobrazia práve tu.</p></div>}</div>
-
+      <section className="mt-8 rounded-3xl bg-ink p-6 text-white shadow-sm sm:p-8">
+        {nextEvent ? <>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-xs font-extrabold uppercase tracking-widest text-arena-400">Najbližšie · {eventNames[nextEvent.event_type]}</p>
+              <h2 className="mt-3 text-2xl font-extrabold">{nextEvent.title}</h2>
+              <p className="mt-2 text-slate-300">{dateTime.format(new Date(nextEvent.starts_at))}{nextEvent.location ? ` · ${nextEvent.location}` : ""}</p>
+            </div>
+            <Link className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-6 text-sm font-extrabold text-ink hover:bg-slate-100" href={`/nominacie/${nextEvent.nomination_id}`}>Otvoriť detail <ArrowIcon className="h-4 w-4"/></Link>
+          </div>
+          <div className="mt-5 grid items-start gap-2 sm:grid-cols-3">
+            <ResponseGroup label="Prídu" tone="bg-emerald-400/20 text-emerald-100" count={nextEvent.accepted_count} players={nextPlayers?.filter(player => player.is_nominated && player.response === "accepted")}/>
+            <ResponseGroup label="Neprídu" tone="bg-rose-400/20 text-rose-100" count={nextEvent.declined_count} players={nextPlayers?.filter(player => player.is_nominated && player.response === "declined")}/>
+            <ResponseGroup label="Čaká sa" tone="bg-amber-300/20 text-amber-100" count={nextEvent.pending_count} players={nextPlayers?.filter(player => player.is_nominated && player.response === "pending")}/>
+          </div>
+          {nextRoster?.error && <p className="mt-3 text-sm text-slate-300" role="status">Mená sa nepodarilo načítať. Skús otvoriť detail udalosti.</p>}
+        </> : <>
+          <p className="text-xs font-extrabold uppercase tracking-widest text-arena-400">Najbližšia udalosť</p>
+          <h2 className="mt-3 text-2xl font-extrabold">Kalendár je zatiaľ voľný</h2>
+        </>}
+      </section>
     ) : <section id="udalosti-deti" className="mt-8 scroll-mt-24 rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-extrabold">Najbližšie udalosti detí</h2>
@@ -159,4 +179,21 @@ function ResponseFields({ event, teamId, playerId, response }: {
     <input type="hidden" name="response" value={response}/>
     <input type="hidden" name="from" value="family-overview"/>
   </>;
+}
+
+
+function ResponseGroup({ label, tone, count, players }: {
+  label: string;
+  tone: string;
+  count: number;
+  players?: ChildResponse[];
+}) {
+  const title = `${label} ${players?.length ?? count}`;
+  if (!players?.length) return <p className={`rounded-xl px-3 py-3 text-sm font-bold ${tone}`}>{title}</p>;
+  return <details className={`rounded-xl ${tone}`}>
+    <summary className="cursor-pointer rounded-xl px-3 py-3 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">{title}</summary>
+    <ul className="space-y-2 border-t border-white/15 px-3 py-3 text-sm">
+      {players.map(player => <li key={player.player_id}>{player.player_name}</li>)}
+    </ul>
+  </details>;
 }
