@@ -3,6 +3,7 @@ import type { TournamentCountry } from "@/lib/tournament-location";
 export type RegistrationStatus = "Otvorená" | "Posledné miesta" | "Plná kapacita";
 
 export interface Tournament {
+  hasCoverSource?: boolean;
   slug: string;
   name: string;
   sport: string;

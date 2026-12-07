@@ -1,3 +1,4 @@
+import { saveTournamentCover } from "./cover-actions";
 import {TournamentInvitations} from "@/components/tournament-invitations";
 import {TournamentWorkflow} from "@/components/tournament-workflow";
 import { TournamentIncidentsPanel } from "@/components/tournament-incidents";
@@ -15,7 +16,7 @@ import { TournamentResultStatus } from "@/components/tournament-result-status";
 
 export const metadata = { title: "Administrácia turnaja" };
 
-export default async function TournamentAdministration({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ stav?: string; pozvanky?: string }> }) {
+export default async function TournamentAdministration({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ stav?: string; pozvanky?: string; obal?: string }> }) {
   const { slug } = await params;
   const query = await searchParams;
   const [tournament, plan] = await Promise.all([getTournamentBySlug(slug), getTournamentPlan(slug)]);
@@ -87,6 +88,22 @@ export default async function TournamentAdministration({ params, searchParams }:
           </> : <p className="mt-2 text-sm text-slate-600">Rozpis zatiaľ neobsahuje zápasy.</p>}
         </section>
 
+        {plan.canManage && <details id="obal-turnaja" open={query.obal ? true : undefined} className="mt-4 scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5">
+          <summary className="cursor-pointer font-extrabold">Obrázok turnaja</summary>
+          <p className="mt-3 text-sm text-slate-600">Nahraj fotku do horného pásu karty turnaja. Najlepšie vyzerá široký záber. JPG, PNG alebo WebP do 3 MB.</p>
+          {query.obal && <p role="status" className="mt-2 text-sm font-bold">
+            {query.obal === "ulozene" ? "Fotka bola uložená." : query.obal === "skica" ? "Karta používa predvolenú skicu." : query.obal === "format" ? "Vyber obrázok v podporovanom formáte do 3 MB." : "Obrázok sa nepodarilo zmeniť."}
+          </p>}
+          <div className="mt-3 flex flex-wrap items-end gap-3">
+            <form action={saveTournamentCover.bind(null, slug)} className="flex flex-wrap items-end gap-2">
+              <label className="text-sm font-bold">Vlastná fotka<input className="block max-w-full text-sm" type="file" name="cover" accept="image/jpeg,image/png,image/webp" required/></label>
+              <button type="submit" className="btn-primary">Uložiť fotku</button>
+            </form>
+            <form action={saveTournamentCover.bind(null, slug)}>
+              <button type="submit" name="coverAction" value="remove" className="btn-secondary">Použiť predvolenú skicu</button>
+            </form>
+          </div>
+        </details>}
         {teamTournament && <TournamentWorkflow slug={slug} date={tournament.date} finished={finished} matchCount={matchCount} locked={Boolean(plan.lockedAt)}/>}
         <div className="mt-8"><TournamentResultStatus lockedAt={plan.lockedAt} finished={plan.matches.length > 0 && finished === plan.matches.length} /></div>
         {plan.canManage && <div id="potvrdenie-vysledkov" className="scroll-mt-40"><TournamentResultLock slug={slug} lockedAt={plan.lockedAt} unfinished={plan.matches.filter((m) => m.status !== "finished" || m.home_score === null || m.away_score === null).length} matchCount={plan.matches.length} /></div>}
