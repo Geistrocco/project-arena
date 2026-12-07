@@ -10,6 +10,7 @@ export type MyTeam = {
   season: string;
   staffRole: StaffRole | null;
   ownPlayerNames: string[];
+  ownPlayerIds: string[];
   activePlayerCount: number;
 };
 
@@ -62,9 +63,11 @@ export async function getMyTeams() {
 
   const teams = await Promise.all(((teamData as TeamRecord[] | null) ?? []).map(async (team) => {
     const membership = memberships.find((item) => item.team_id === team.id);
-    const ownPlayerNames = teamPlayers
+    const ownPlayerIds = teamPlayers
       .filter((player) => player.team_id === team.id)
-      .map((player) => playerNames.get(player.player_id))
+      .map((player) => player.player_id)
+      .filter(id => playerNames.has(id));
+    const ownPlayerNames = ownPlayerIds.map(id => playerNames.get(id))
       .filter((name): name is string => Boolean(name));
     const { data: roster, error: rosterError } = await supabase.rpc("get_visible_team_roster", { p_team_id: team.id });
     if (rosterError) throw new Error("Tím sa nepodarilo načítať.");
@@ -72,6 +75,7 @@ export async function getMyTeams() {
       ...team,
       staffRole: membership?.role ?? (isPlatformAdmin?"platform_admin" as const:null),
       ownPlayerNames,
+      ownPlayerIds,
       activePlayerCount: ((roster as RosterPlayer[] | null) ?? []).filter((player) => player.status === "active").length,
     };
   }));
