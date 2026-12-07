@@ -1,3 +1,4 @@
+import { TeamAnnouncementPanel, type TeamAnnouncement } from "@/components/team-announcement";
 import { respondToNomination } from "../nominacie/actions";
 import {PlayerRequestAlert} from "@/components/player-request-alert";
 import {StaffJoinRequests,TeamJoinLinkManager} from "@/components/family-team-joining";
@@ -46,13 +47,16 @@ export default async function TeamDashboardPage({ params, searchParams }: {
   const query = await searchParams;
   const canManage = Boolean(team.staffRole) && (query.pohlad !== "deti" || !team.ownPlayerIds.length);
   const supabase = await createClient();
-  const [{ data, error }, { data: unread }] = await Promise.all([
+  const [{ data, error }, { data: unread }, pinnedAnnouncement] = await Promise.all([
     supabase.rpc("get_team_nominations", { p_team_id: teamId }),
     supabase.rpc("get_team_chat_unread_count", { p_team_id: teamId }),
+    supabase.rpc("get_pinned_team_announcement", { p_team_id: teamId }),
   ]);
   if (error) throw new Error("Tímový prehľad sa nepodarilo načítať.");
   const [joinRequests,joinLinks]=canManage?await Promise.all([supabase.rpc("get_staff_join_requests",{p_team:teamId,p_offset:0}),supabase.rpc("get_staff_team_join_links",{p_team:teamId})]):[{data:null,error:null},{data:[],error:null}];
   const joinQueue=joinRequests.data as StaffJoinRequestPage|null;
+  const announcement = (pinnedAnnouncement.data as TeamAnnouncement[] | null)?.[0];
+  if (announcement && !canManage) announcement.recipients = [];
   const nominations = (data as Nomination[] | null) ?? [];
   const now = new Date().getTime();
   const upcoming = nominations
@@ -88,6 +92,10 @@ export default async function TeamDashboardPage({ params, searchParams }: {
       <Link aria-current={canManage ? "page" : undefined} className={canManage ? "btn-primary" : "btn-secondary"} href={`/timy/${teamId}/prehlad`}>Správa tímu</Link>
       <Link aria-current={!canManage ? "page" : undefined} className={!canManage ? "btn-primary" : "btn-secondary"} href={`/timy/${teamId}/prehlad?pohlad=deti`}>Moje deti</Link>
     </nav>}
+
+    {pinnedAnnouncement.error
+      ? <p role="status" className="mt-6 text-sm text-slate-600">Oznam tímu sa nepodarilo načítať.</p>
+      : <TeamAnnouncementPanel teamId={teamId} announcement={announcement} canManage={canManage}/>}
 
     {canManage ? (
       <section className="mt-8 rounded-3xl bg-ink p-6 text-white shadow-sm sm:p-8">
