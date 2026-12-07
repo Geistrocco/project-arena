@@ -129,6 +129,77 @@ export default async function TeamCalendarPage({
       <div className="mt-5"><TrainingCalendar key={month} canManage={canManage} days={days} events={events} month={month} teamId={teamId}/></div>
     </div>
 
-    {canManage && <div className="mt-8 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7" id="statistiky"><div><p className="eyebrow">Sezóna {team.season}</p><h2 className="mt-2 text-2xl font-extrabold text-ink">Dochádzka na tréningy</h2><p className="mt-2 text-sm text-slate-600">Po skončení tréningu sa účasť počíta podľa rodiča. Oprava trénera má prednosť. Zrušené a budúce tréningy sa nepočítajú. Percento = prítomnosť / všetky ukončené tréningy hráča; nepotvrdené zostávajú samostatne.</p></div><div className="mt-4 flex flex-wrap gap-3"><Link className={monthly ? "btn-secondary" : "btn-primary"} href={`?mesiac=${month}#statistiky`}>Celá sezóna</Link><Link className={monthly ? "btn-primary" : "btn-secondary"} href={`?mesiac=${month}&statistika=mesiac#statistiky`}>Mesiac: {titleMonth}</Link></div><div className="mt-5 overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead><tr className="border-b text-xs uppercase tracking-wide text-slate-500"><th className="px-3 py-3">Hráč</th><th className="px-3 py-3 text-center">Tréningy</th><th className="px-3 py-3 text-center">Bol</th><th className="px-3 py-3 text-center">Ospravedlnený</th><th className="px-3 py-3 text-center">Neospravedlnený</th><th className="px-3 py-3 text-center">Nepotvrdené</th><th className="px-3 py-3 text-right">Účasť</th></tr></thead><tbody className="divide-y divide-slate-100">{stats.map((stat) => <tr className={stat.player_status === "inactive" ? "text-slate-400" : "text-slate-700"} key={stat.player_id}><td className="px-3 py-3 font-bold">{stat.player_name}{stat.player_status === "inactive" && <span className="ml-2 text-xs font-normal">neaktívny</span>}</td><td className="px-3 py-3 text-center">{stat.training_count}</td><td className="px-3 py-3 text-center font-bold text-emerald-700">{stat.present_count}</td><td className="px-3 py-3 text-center font-bold text-red-700">{stat.excused_count}</td><td className="px-3 py-3 text-center font-bold text-red-700">{stat.unexcused_count}</td><td className="px-3 py-3 text-center text-slate-500">{stat.unconfirmed_count}</td><td className="px-3 py-3 text-right font-extrabold text-ink">{stat.attendance_rate === null ? "—" : `${stat.attendance_rate} %`}</td></tr>)}</tbody></table>{statsError && <p role="alert" className="py-8 text-center text-red-700">Štatistiku sa nepodarilo načítať. Skús obnoviť stránku.</p>}{!statsError && stats.length === 0 && <p className="py-8 text-center text-slate-600">Tím zatiaľ nemá hráčov alebo evidovanú dochádzku.</p>}</div></div>}
+    {canManage && <TrainingStatistics stats={stats} error={statsError} season={team.season}
+      month={month} titleMonth={titleMonth} monthly={monthly}/>}
   </section>;
+}
+
+function TrainingStatistics({ stats, error, season, month, titleMonth, monthly }: {
+  stats: TrainingStat[];
+  error: boolean;
+  season: string;
+  month: string;
+  titleMonth: string;
+  monthly: boolean;
+}) {
+  const withData = stats.filter(player => Number(player.training_count) > 0);
+  const totals = withData.reduce((sum, player) => ({
+    entries: sum.entries + Number(player.training_count),
+    present: sum.present + Number(player.present_count),
+    pending: sum.pending + Number(player.unconfirmed_count),
+  }), { entries: 0, present: 0, pending: 0 });
+  const rate = totals.entries ? Math.round(totals.present * 1000 / totals.entries) / 10 : 0;
+  const percent = new Intl.NumberFormat("sk-SK", { maximumFractionDigits: 1 });
+  return (
+    <section id="statistiky" className="mt-8 scroll-mt-24 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="eyebrow">Sezóna {season}</p>
+          <h2 className="mt-2 text-2xl font-extrabold text-ink">Tréningová účasť</h2>
+          <p className="mt-1 text-sm text-slate-600">Ukončené tréningy · {monthly ? titleMonth : "celá sezóna"}</p>
+        </div>
+        <nav aria-label="Obdobie tréningovej účasti" className="flex flex-wrap gap-2">
+          <Link aria-current={!monthly ? "true" : undefined} className={monthly ? "btn-secondary" : "btn-primary"} href={`?mesiac=${month}#statistiky`}>Celá sezóna</Link>
+          <Link aria-current={monthly ? "true" : undefined} className={monthly ? "btn-primary" : "btn-secondary"} href={`?mesiac=${month}&statistika=mesiac#statistiky`}>{titleMonth}</Link>
+        </nav>
+      </div>
+      {error ? <p role="alert" className="mt-5 text-red-700">Štatistiku sa nepodarilo načítať. Skús obnoviť stránku.</p> : totals.entries === 0 ? (
+        <p className="mt-5 rounded-xl bg-slate-50 p-4 text-slate-600">Za toto obdobie zatiaľ nie sú ukončené tréningy s nominovanými hráčmi.</p>
+      ) : (
+        <>
+          <dl className="mt-5 grid gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl bg-emerald-50 p-4"><dt className="text-sm font-bold text-emerald-900">Tímová účasť podľa evidencie</dt><dd className="mt-1 text-2xl font-black text-emerald-900">{percent.format(rate)} %</dd></div>
+            <div className="rounded-2xl bg-slate-50 p-4"><dt className="text-sm font-bold text-slate-700">Nominácie na tréning</dt><dd className="mt-1 text-2xl font-black">{totals.entries}</dd></div>
+            <div className="rounded-2xl bg-amber-50 p-4"><dt className="text-sm font-bold text-amber-900">Bez odpovede alebo záznamu</dt><dd className="mt-1 text-2xl font-black text-amber-900">{totals.pending}</dd></div>
+          </dl>
+          <p className="mt-4 text-sm text-slate-600">Účasť preberá odpoveď rodiča. Ak tréner zaznamená skutočnú dochádzku, použije sa jeho záznam. Zdroj vidíš v detaile tréningu.</p>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-sm">
+              <caption className="sr-only">Účasť jednotlivých hráčov</caption>
+              <thead><tr className="border-b text-xs text-slate-600">
+                <th scope="col" className="px-3 py-3">Hráč</th>
+                {["Tréningy", "Prítomnosť", "Ospravedlnené", "Neospravedlnené", "Bez záznamu", "Účasť"].map(label =>
+                  <th scope="col" key={label} className="px-3 py-3 text-center">{label}</th>)}
+              </tr></thead>
+              <tbody className="divide-y divide-slate-100">{stats.map(player => (
+                <tr key={player.player_id} className="text-slate-700">
+                  <th scope="row" className="px-3 py-3 font-bold">{player.player_name}{player.player_status === "inactive" && <span className="ml-2 text-xs font-normal text-slate-500">neaktívny</span>}</th>
+                  <td className="px-3 py-3 text-center">{player.training_count}</td>
+                  <td className="px-3 py-3 text-center font-bold text-emerald-700">{player.present_count}</td>
+                  <td className="px-3 py-3 text-center">{player.excused_count}</td>
+                  <td className="px-3 py-3 text-center">{player.unexcused_count}</td>
+                  <td className="px-3 py-3 text-center">{player.unconfirmed_count}</td>
+                  <td className="px-3 py-3 text-center font-bold">{player.attendance_rate === null ? "—" : `${percent.format(player.attendance_rate)} %`}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+          <details className="mt-4 text-sm text-slate-600">
+            <summary className="cursor-pointer font-semibold">Ako sa počíta účasť?</summary>
+            <p className="mt-2">Percento je podiel prítomností na všetkých ukončených tréningoch, na ktoré bol hráč nominovaný. Tímový výsledok vychádza zo súčtu týchto nominácií. Zrušené a budúce tréningy sa nepočítajú.</p>
+          </details>
+        </>
+      )}
+    </section>
+  );
 }
