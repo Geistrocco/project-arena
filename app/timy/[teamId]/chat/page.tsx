@@ -10,5 +10,5 @@ export default async function ChatPage({ params }: { params: Promise<{ teamId: s
   if (!userId) redirect("/prihlasenie");
   const team = teams.find((item) => item.id === teamId);
   if (!team) notFound();
-  return <main className="mx-auto max-w-4xl px-5 py-12"><Link className="text-sm font-bold text-arena-700" href={`/timy/${teamId}/prehlad`}>← Prehľad tímu</Link><h1 className="mt-5 text-3xl font-extrabold text-ink">Chat · {team.name}</h1><p className="mb-6 mt-2 text-slate-600">Správy tímu a dôležité oznamy na jednom mieste.</p><TeamChat canManage={team.staffRole !== null} teamId={teamId}/></main>;
+  return <main className="mx-auto max-w-4xl px-5 py-12"><Link className="text-sm font-bold text-arena-700" href={`/timy/${teamId}/prehlad`}>← Prehľad tímu</Link><h1 className="mt-5 text-3xl font-extrabold text-ink">Chat · {team.name}</h1><p className="mb-6 mt-2 text-slate-600">Správy tímu a dôležité oznamy na jednom mieste.</p>{(team.staffRole === "coach" || team.ownPlayerIds.length > 0) && <Link className="btn-secondary mb-5" href={`/timy/${teamId}/spravy`}>Súkromné správy</Link>}<TeamChat canManage={team.staffRole !== null} teamId={teamId}/></main>;
 }

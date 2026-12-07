@@ -93,6 +93,8 @@ export default async function TeamDashboardPage({ params, searchParams }: {
       <Link aria-current={!canManage ? "page" : undefined} className={!canManage ? "btn-primary" : "btn-secondary"} href={`/timy/${teamId}/prehlad?pohlad=deti`}>Moje deti</Link>
     </nav>}
 
+    {(team.staffRole === "coach" || team.ownPlayerIds.length > 0) && <Link className="btn-secondary mt-6" href={`/timy/${teamId}/spravy`}>{canManage && team.staffRole === "coach" ? "Súkromné správy" : "Napísať trénerovi"}</Link>}
+
     {pinnedAnnouncement.error
       ? <p role="status" className="mt-6 text-sm text-slate-600">Oznam tímu sa nepodarilo načítať.</p>
       : <TeamAnnouncementPanel teamId={teamId} announcement={announcement} canManage={canManage}/>}
