@@ -12,13 +12,13 @@ export function TournamentCard({ tournament, index = 0 }: { tournament: Tourname
 
   return (
     <article className={`tournament-card group ${tournament.isOwned ? "is-owned" : ""}`}>
-      <div className={`relative min-h-36 overflow-hidden bg-gradient-to-br ${accents[index % accents.length]} px-5 pb-5 pt-4`}>
+      <div className={`relative min-h-28 overflow-hidden bg-gradient-to-br ${accents[index % accents.length]} px-5 pb-3 pt-3`}>
         <TournamentCoverArt sport={tournament.sport} slug={tournament.hasCoverSource ? tournament.slug : undefined}/>
         <div className="relative flex items-start justify-between gap-3">
           <div className="flex flex-wrap gap-2"><span className="sport-pill">{tournament.sport}</span>{tournament.isOwned && <span className="owned-pill">Môj turnaj</span>}</div>
           <span className={full ? "status-full" : tournament.status === "Posledné miesta" ? "status-warning" : "status-open"}><span className="h-1.5 w-1.5 rounded-full bg-current" />{tournament.status}</span>
         </div>
-        <p className="relative mt-14 inline-block rounded bg-white/90 px-2 py-1 text-xs font-black uppercase tracking-wider text-ink">{tournament.city} · {tournament.category}</p>
+        <p className="relative mt-7 inline-block rounded bg-white/90 px-2 py-1 text-xs font-black uppercase tracking-wider text-ink">{tournament.city} · {tournament.category}</p>
       </div>
 
       <div className="flex flex-1 flex-col p-5 sm:p-6">
