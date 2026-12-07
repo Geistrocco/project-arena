@@ -61,6 +61,8 @@ export async function respondToNomination(formData: FormData) {
   if (error) throw new Error("Odpoveď sa nepodarilo uložiť.");
   revalidatePath(`/nominacie/${nominationId}`);
   revalidatePath(`/timy/${teamId}/nominacie`);
+  revalidatePath(`/timy/${teamId}/prehlad`);
+  if (formData.get("from") === "family-overview") redirect(`/timy/${teamId}/prehlad?pohlad=deti&stav=odpoved-ulozena#udalosti-deti`);
   redirect(`/nominacie/${nominationId}?stav=odpoved-ulozena`);
 }
 
