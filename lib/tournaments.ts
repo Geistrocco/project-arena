@@ -44,7 +44,7 @@ const date = new Intl.DateTimeFormat("sk-SK", { dateStyle: "long", timeZone: "Eu
 
 function mapTournament(row: TournamentRow, userId?: string): Tournament {
   const registered = Number(row.registered_count);
-  return { slug: row.slug, name: row.name, sport: row.sport, category: row.category, date: row.event_date,
+  return { hasCoverSource: true, slug: row.slug, name: row.name, sport: row.sport, category: row.category, date: row.event_date,
     displayDate: date.format(new Date(`${row.event_date}T12:00:00Z`)), city: row.place, country: row.country, region: row.region, surface: row.surface,
     registered, capacity: Number(row.capacity), participantLabel: row.sport === "Tenis" ? (row.format_settings?.tennis?.discipline === "doubles" ? "dvojíc" : "hráčov") : "tímov", fee: Number(row.fee),
     status: registered >= Number(row.capacity) ? "Plná kapacita" : "Otvorená", organizer: row.organizer_name,

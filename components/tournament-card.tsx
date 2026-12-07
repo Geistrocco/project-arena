@@ -1,3 +1,4 @@
+import { TournamentCoverArt } from "./tournament-cover-art";
 import Link from "next/link";
 import type { Tournament } from "@/types/tournament";
 import { ArrowIcon, CalendarIcon, PinIcon, UsersIcon } from "@/components/icons";
@@ -12,12 +13,12 @@ export function TournamentCard({ tournament, index = 0 }: { tournament: Tourname
   return (
     <article className={`tournament-card group ${tournament.isOwned ? "is-owned" : ""}`}>
       <div className={`relative overflow-hidden bg-gradient-to-br ${accents[index % accents.length]} px-5 pb-5 pt-4`}>
-        <div className="absolute -right-8 -top-12 h-36 w-36 rounded-full border-[22px] border-white/45" aria-hidden="true" />
+        <TournamentCoverArt sport={tournament.sport} slug={tournament.hasCoverSource ? tournament.slug : undefined}/>
         <div className="relative flex items-start justify-between gap-3">
           <div className="flex flex-wrap gap-2"><span className="sport-pill">{tournament.sport}</span>{tournament.isOwned && <span className="owned-pill">Môj turnaj</span>}</div>
           <span className={full ? "status-full" : tournament.status === "Posledné miesta" ? "status-warning" : "status-open"}><span className="h-1.5 w-1.5 rounded-full bg-current" />{tournament.status}</span>
         </div>
-        <p className="relative mt-9 text-xs font-black uppercase tracking-[0.18em] text-ink/45">{tournament.city} · {tournament.category}</p>
+        <p className="relative mt-9 inline-block rounded bg-white/90 px-2 py-1 text-xs font-black uppercase tracking-wider text-ink">{tournament.city} · {tournament.category}</p>
       </div>
 
       <div className="flex flex-1 flex-col p-5 sm:p-6">
