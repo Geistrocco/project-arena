@@ -25,7 +25,7 @@ export async function publishTeamAnnouncement(teamId: string, _previous: Result,
   return { published: true };
 }
 
-export async function acknowledgeTeamAnnouncement(teamId: string, messageId: string, revisionAt: string, _previous: Result, _form: FormData): Promise<Result> {
+export async function acknowledgeTeamAnnouncement(teamId: string, messageId: string, revisionAt: string): Promise<Result> {
   if (!uuid.test(teamId) || !uuid.test(messageId) || !Number.isFinite(Date.parse(revisionAt))) return { error: "Oznam už nie je dostupný." };
 
   const supabase = await createClient();
