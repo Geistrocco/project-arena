@@ -108,7 +108,15 @@ export function TrainingNotifications() {
       {current.note && <p className="mt-4 whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm text-slate-700">{current.note}</p>}
       {current.kind === "changed" && <p className="mt-3 text-sm text-slate-500">Toto sú aktuálne údaje tréningu. Skontroluj čas, miesto a pokyny trénera.</p>}
       {error && <p role="alert" className="mt-4 text-sm text-red-700">Potvrdenie sa nepodarilo uložiť. Skús to znova.</p>}
-      <div className="mt-6 flex flex-wrap gap-3"><Link className="btn-secondary" href={current.kind === "weekly" ? `/treningy?tyzden=${trainingWeek(current.starts_at)}` : `/nominacie/${current.nomination_id}`} onClick={() => void dismiss()}>{current.kind === "weekly" ? "Pozrieť program" : "Detail tréningu"}</Link><button autoFocus className="btn-primary" disabled={saving} onClick={() => void dismiss()} type="button">{saving ? "Ukladám…" : "Rozumiem"}</button></div>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Link
+          className={current.kind === "changed" ? "btn-primary" : "btn-secondary"}
+          href={current.kind === "weekly" ? `/treningy?tyzden=${trainingWeek(current.starts_at)}`
+            : `/nominacie/${current.nomination_id}${current.kind === "changed" ? "#ucast" : ""}`}
+          onClick={() => void dismiss()}
+        >{current.kind === "weekly" ? "Pozrieť program" : current.kind === "changed" ? "Skontrolovať účasť" : "Detail tréningu"}</Link>
+        <button autoFocus className={current.kind === "changed" ? "btn-secondary" : "btn-primary"} disabled={saving} onClick={() => void dismiss()} type="button">{saving ? "Ukladám…" : "Rozumiem"}</button>
+      </div>
       {notices.length > 1 && <p className="mt-4 text-xs text-slate-500">Ďalšie upozornenia: {notices.length - 1}</p>}
     </>}
   </dialog>;
