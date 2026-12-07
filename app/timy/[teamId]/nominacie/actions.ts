@@ -63,7 +63,7 @@ export async function respondToNomination(formData: FormData) {
   revalidatePath(`/timy/${teamId}/nominacie`);
   revalidatePath(`/timy/${teamId}/prehlad`);
   if (formData.get("from") === "family-overview") redirect(`/timy/${teamId}/prehlad?pohlad=deti&stav=odpoved-ulozena#udalosti-deti`);
-  redirect(`/nominacie/${nominationId}?stav=odpoved-ulozena`);
+  redirect(`/nominacie/${nominationId}?stav=odpoved-ulozena${formData.get("from") === "training-detail" ? "#ucast" : ""}`);
 }
 
 export async function recordTrainingAttendance(formData: FormData) {
