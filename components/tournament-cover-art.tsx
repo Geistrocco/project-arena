@@ -2,12 +2,12 @@ import Image from "next/image";
 import { TournamentCoverPhoto } from "./tournament-cover-photo";
 
 const covers = {
-  football: { path: "/tournament-covers/football-motion.webp", background: "#b1e6ce", aspectRatio: "291 / 132" },
-  hockey: { path: "/tournament-covers/hockey-motion.webp", background: "#b8ddea", aspectRatio: "291 / 132" },
-  tennis: { path: "/tournament-covers/tennis-motion.webp", background: "#e1cce9", aspectRatio: "320 / 218" },
-  floorball: { path: "/tournament-covers/floorball-motion.webp", background: "#aae4cf", aspectRatio: "5 / 2" },
-  tableTennis: { path: "/tournament-covers/table-tennis-motion.webp", background: "#c5caf6", aspectRatio: "5 / 2" },
-  darts: { path: "/tournament-covers/darts-motion.webp", background: "#fbd1bd", aspectRatio: "5 / 2" },
+  football: { path: "/tournament-covers/football-motion.webp", background: "#edf4ef", aspectRatio: "291 / 132" },
+  hockey: { path: "/tournament-covers/hockey-motion.webp", background: "#edf3f5", aspectRatio: "291 / 132" },
+  tennis: { path: "/tournament-covers/tennis-motion.webp", background: "#f3eff5", aspectRatio: "320 / 218" },
+  floorball: { path: "/tournament-covers/floorball-motion.webp", background: "#edf4ef", aspectRatio: "5 / 2" },
+  tableTennis: { path: "/tournament-covers/table-tennis-motion.webp", background: "#eff0f6", aspectRatio: "5 / 2" },
+  darts: { path: "/tournament-covers/darts-motion.webp", background: "#f7f0eb", aspectRatio: "5 / 2" },
 };
 
 export function TournamentCoverArt({
@@ -49,6 +49,7 @@ export function TournamentCoverArt({
             sizes={wide ? "(min-width: 1280px) 820px, (min-width: 640px) 80vw, 100vw"
               : "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"}
             className="object-contain object-right"
+            style={{ filter: "saturate(0.4)", opacity: 0.46 }}
           />
         </div>
       )}
