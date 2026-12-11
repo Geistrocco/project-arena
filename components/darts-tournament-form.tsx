@@ -7,7 +7,7 @@ export function DartsTournamentForm() {
   const [country,setCountry]=useState<TournamentCountry>("Slovensko");
   const [count,setCount]=useState(16);
   const [names,setNames]=useState("");
-  const [settings,setSettings]=useState<DartsSettings>({discipline:"singles",game:501,out:"double",legsToWin:3,finalLegsToWin:5,boards:4});
+  const [settings,setSettings]=useState<DartsSettings>({discipline:"singles",game:501,out:"double",legsToWin:3,semifinalLegsToWin:4,finalLegsToWin:5,boards:4});
   const label=settings.discipline==="singles"?"hráčov":settings.discipline==="doubles"?"dvojíc":"družstiev";
   const prefix=settings.discipline==="singles"?"Hráč":settings.discipline==="doubles"?"Dvojica":"Družstvo";
   const entries=names.split("\n").map(n=>n.trim()).filter(Boolean);
@@ -34,7 +34,8 @@ export function DartsTournamentForm() {
       <label><span className="label">Štartovné (€)</span><input className="field" type="number" min={0} defaultValue={0}/></label>
       <label><span className="label">Herný režim</span><select className="field" value={settings.game} onChange={e=>setSettings(s=>({...s,game:Number(e.target.value) as DartsSettings["game"]}))}>{[301,501,701].map(g=><option key={g}>{g}</option>)}</select></label>
       <label><span className="label">Ukončenie legu</span><select className="field" value={settings.out} onChange={e=>setSettings(s=>({...s,out:e.target.value as DartsSettings["out"]}))}><option value="single">Single Out</option><option value="double">Double Out</option></select></label>
-      <label><span className="label">Víťazné legy</span><input className="field" type="number" min={1} max={15} value={settings.legsToWin} onChange={e=>setSettings(s=>({...s,legsToWin:Number(e.target.value)}))}/></label>
+      <label><span className="label">Víťazné legy v základných kolách</span><input className="field" type="number" min={1} max={15} value={settings.legsToWin} onChange={e=>setSettings(s=>({...s,legsToWin:Number(e.target.value)}))}/></label>
+      <label><span className="label">Víťazné legy v semifinále</span><input className="field" type="number" min={1} max={15} value={settings.semifinalLegsToWin} onChange={e=>setSettings(s=>({...s,semifinalLegsToWin:Number(e.target.value)}))}/></label>
       <label><span className="label">Víťazné legy vo finále</span><input className="field" type="number" min={1} max={15} value={settings.finalLegsToWin} onChange={e=>setSettings(s=>({...s,finalLegsToWin:Number(e.target.value)}))}/></label>
     </div>
     <h3 className="mt-8 font-extrabold">Vyraďovací pavúk</h3>
