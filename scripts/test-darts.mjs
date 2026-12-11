@@ -1,7 +1,7 @@
 // Run with Node 22.18+ (native TypeScript stripping): node scripts/test-darts.mjs
 import assert from "node:assert/strict";
 import { createDartsBracket, dartsWinner } from "../lib/darts.ts";
-const settings = { discipline: "singles", game: 501, out: "double", legsToWin: 3, finalLegsToWin: 5, boards: 4 };
+const settings = { discipline: "singles", game: 501, out: "double", legsToWin: 3, semifinalLegsToWin: 4, finalLegsToWin: 5, boards: 4 };
 for (let n = 2; n <= 256; n++) {
   const names = Array.from({length:n}, (_,i)=>`Player ${i+1}`);
   const matches = createDartsBracket(names, settings);
@@ -14,7 +14,7 @@ for (let n = 2; n <= 256; n++) {
         references.set(entry.winnerOf,(references.get(entry.winnerOf) ?? 0)+1);
       } else participants.push(entry.name);
     }
-    assert.equal(match.legsToWin, match.id===matches.length ? 5 : 3);
+    assert.equal(match.legsToWin, match.id===matches.length ? 5 : match.round===matches.at(-1).round-1 ? 4 : 3);
     seen.add(match.id);
   }
   assert.deepEqual(participants.sort(),names.sort());
