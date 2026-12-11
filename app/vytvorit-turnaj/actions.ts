@@ -19,6 +19,10 @@ export async function createTournament(formData: FormData) {
   if (user && mode !== "coach") redirect("/ucet#nastavenia-uctu");
   const text = (name: string, max: number) => String(formData.get(name) ?? "").trim().replace(/\s+/g, " ").slice(0, max);
   const number = (name: string) => Number(formData.get(name));
+  const requestId = text("creationRequestId", 80);
+  if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(requestId)) {
+    throw new Error("Obnovte formulár a skúste turnaj uložiť znova.");
+  }
   const name = text("name", 140); const sport = text("sport", 40); const category = text("category", 30).toUpperCase();
   const date = text("date", 10); const place = text("place", 180); const capacity = number("teams");
   const country = text("country", 20); const region = text("region", 60); const surface = text("surface", 60);
@@ -50,7 +54,8 @@ export async function createTournament(formData: FormData) {
   const rankingRule = String(formData.get("rankingRule") ?? "head_to_head");
   if (!["head_to_head","overall","legacy"].includes(rankingRule)) throw new Error("Vyberte pravidlá rovnosti bodov.");
   const plan = { ...(format.tennis ? createTennisPlan({ teamNames, teamCount:capacity, fieldCount:fields, matchMinutes:duration, startTime, lunchBreak, lunchStart, lunchDuration, gameSystem },format.tennis) : createTournamentPlan({ teamNames, teamCount: capacity, fieldCount: fields, matchMinutes: duration, startTime, lunchBreak, lunchStart, lunchDuration, gameSystem, groupSizes: format.groupSizes, finalMode: format.finalMode, qualifiersPerGroup: qualifiers ?? undefined, thirdPlaceMatch: thirdPlace })), ranking_rule: rankingRule, withdrawal_rule: withdrawalRule, forfeit_score: forfeitScore, format_settings: format.formatSettings, preferred_end: format.preferredEnd };
-  const { data: slug, error } = await supabase.rpc("create_tournament_with_location", {
+  const { data: slug, error } = await supabase.rpc("create_tournament_once", {
+    p_request_id: requestId,
     p_name: name, p_sport: sport, p_category: category, p_event_date: date, p_place: place,
     p_country: country, p_region: region, p_surface: surface,
     p_capacity: capacity, p_playing_fields: fields, p_match_duration: duration, p_fee: fee,
