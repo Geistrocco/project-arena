@@ -1,4 +1,5 @@
 "use client";
+import { TournamentSubmitButton } from "@/components/tournament-submit-button";
 import { useState } from "react";
 import { createTournament } from "@/app/vytvorit-turnaj/actions";
 import { updateTournament } from "@/app/turnaje/[slug]/upravit/actions";
@@ -8,7 +9,7 @@ import { REGIONS, SURFACES, type TournamentCountry } from "@/lib/tournament-loca
 import { createTennisPlan, recommendTennisSystem } from "@/lib/tennis-plan";
 import { suggestedGroupSizes } from "@/lib/tournament-groups";
 
-export function TennisTournamentForm({ repeatSource, editSource }: { repeatSource?: TournamentRepeatSource | null; editSource?: TournamentEditSource | null }) {
+export function TennisTournamentForm({ repeatSource, editSource, creationRequestId }: { creationRequestId?: string; repeatSource?: TournamentRepeatSource | null; editSource?: TournamentEditSource | null }) {
   const source = editSource ?? repeatSource;
   const frozen=Boolean(editSource && (editSource.hasResults || editSource.rulesFrozen));
   const initial = source?.formatSettings?.tennis;
@@ -35,6 +36,7 @@ export function TennisTournamentForm({ repeatSource, editSource }: { repeatSourc
   } catch (e) { problem = e instanceof Error ? e.message : "Skontrolujte parametre."; }
   return <form action={editSource ? updateTournament : createTournament} className="rounded-3xl border bg-white p-6 shadow-card sm:p-10" onSubmit={(event) => { if (editSource?.hasResults && !window.confirm("Zmena športu, systému, hráčov alebo bodovania môže vymazať doterajšie výsledky. Pokračovať?")) event.preventDefault(); }}>
     <input type="hidden" name="rankingRule" value={source?.rankingRule ?? "head_to_head"}/><input type="hidden" name="withdrawalRule" value={source?.withdrawalRule ?? "keep"}/><input type="hidden" name="forfeitScore" value={source?.forfeitScore ?? 3}/>
+    {!editSource && <input type="hidden" name="creationRequestId" value={creationRequestId}/>} 
     <input name="sport" type="hidden" value="Tenis" /><input name="formatChoice" type="hidden" value={`tennis_${system}`} /><input name="slug" type="hidden" value={editSource?.slug ?? ""} /><input name="confirmReset" type="hidden" value="yes" />
     {frozen && <><input type="hidden" name="tennisDiscipline" value={initial?.discipline ?? "singles"}/><input type="hidden" name="tennisScoring" value={initial?.scoring ?? "set6"}/><input type="hidden" name="qualifiersPerGroup" value={qualifiers}/>{initial?.noAd && <input type="hidden" name="tennisNoAd" value="on"/>}<p className="mb-4 text-sm">Tenisové pravidlá a systém sú po prvom výsledku uzamknuté.</p></>}
     {names.map((name) => <input key={name} type="hidden" name="customTeams" value={name} />)}
@@ -60,7 +62,7 @@ export function TennisTournamentForm({ repeatSource, editSource }: { repeatSourc
     <div className="mt-6 rounded-2xl bg-arena-50 p-5"><p className="font-bold">{summary ? `${summary.matches.length} zápasov · orientačný koniec ${summary.finishTime}` : problem}</p><p className="mt-2 text-sm">Časy sú odhady, nie garantované začiatky. Počítame s prestávkou medzi kolami; organizátor riadi skutočný nástup na kurt.</p>{summary && summary.finishTime > end && <p className="mt-2 font-bold text-amber-900">Odhad presahuje želaný koniec. Pridajte kurty, zvoľte kratšie bodovanie alebo iný systém.</p>}</div>
     <div className="mt-8 grid gap-5 sm:grid-cols-2"><label><span className="label">Typ turnaja</span><select className="field" name="type" defaultValue={source?.tournamentType ?? "Verejný"}>{["Verejný", "Pozvánkový", "Kombinovaný"].map((t) => <option key={t}>{t}</option>)}</select></label><label><span className="label">Viditeľnosť účastníkov</span><select className="field" name="visibility" defaultValue={source?.teamVisibility ?? "Zobrazovať všetkým"}>{["Zobrazovať všetkým", "Iba prijatým tímom", "Nezobrazovať"].map((t) => <option key={t}>{t}</option>)}</select></label></div>
     <label className="mt-8 block"><span className="label">Hráči alebo dvojice — jeden účastník na riadok</span><textarea className="field min-h-40" value={players} onChange={(e) => setPlayers(e.target.value)} placeholder={"Ján Novák\nPeter Kováč\nPri štvorhre: Ján Novák / Peter Kováč"} /><span className="mt-2 block text-sm text-slate-500">{names.length} z {count} miest. Nevyplnené miesta budú označené číslom hráča. Ide o mená v rozpise, nie automatické e-mailové pozvánky.</span></label>
-    <button className="btn-primary mt-8" type="submit" disabled={!summary}>{editSource ? "Uložiť zmeny" : "Vytvoriť tenisový turnaj"}</button>
+    <TournamentSubmitButton className="btn-primary mt-8" disabled={!summary} label={editSource ? "Uložiť zmeny" : "Vytvoriť tenisový turnaj"}/>
   </form>;
 }
 function Input({ label, name, type = "text", value }: { label: string; name: string; type?: string; value?: string | number }) { return <label><span className="label">{label}</span><input className="field" name={name} type={type} defaultValue={value} min={type === "number" ? 0 : undefined} required /></label>; }
