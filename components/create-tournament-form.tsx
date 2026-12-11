@@ -3,6 +3,7 @@ import { TournamentSubmitButton } from "@/components/tournament-submit-button";
 import { withdrawalLabels } from "@/lib/tournament-incidents";
 import { rankingLabels, type RankingRule } from "@/lib/tournament-ranking";
 import { useRef, useState } from "react";
+import { DartsTournamentForm } from "@/components/darts-tournament-form";
 import { TennisTournamentForm } from "@/components/tennis-tournament-form";
 import { ClubPicker } from "@/components/club-picker";
 import type { Club } from "@/types/club";
@@ -16,7 +17,7 @@ import { REGIONS, SURFACES, type TournamentCountry } from "@/lib/tournament-loca
 type FormProps = { creationRequestId?: string; clubs: Club[]; repeatSource?: TournamentRepeatSource | null; editSource?: TournamentEditSource | null };
 export function CreateTournamentForm(props: FormProps) {
   const [sport, setSport] = useState(props.editSource?.sport ?? props.repeatSource?.sport ?? "Futbal");
-  return <><label className="mb-6 block rounded-2xl border border-arena-200 bg-white p-5"><span className="label">Najprv vyberte šport</span><select className="field" value={sport} onChange={(event) => setSport(event.target.value)}>{["Futbal", "Hokej", "Florbal", "Tenis", "Stolný tenis", "Šípky", "Basketbal"].map((name) => <option key={name}>{name}</option>)}</select><span className="mt-2 block text-sm text-slate-500">{sport === "Stolný tenis" || sport === "Šípky" ? "Pre tento šport je k dispozícii tímový formát. " : ""}Prepnutie športu vymaže neuložené nastavenia formulára.</span></label>{sport === "Tenis" ? <TennisTournamentForm key={sport} creationRequestId={props.creationRequestId} repeatSource={props.repeatSource?.sport === sport ? props.repeatSource : null} editSource={props.editSource} /> : <TeamTournamentForm key={sport} {...props} sport={sport} />}</>;
+  return <><label className="mb-6 block rounded-2xl border border-arena-200 bg-white p-5"><span className="label">Najprv vyberte šport</span><select className="field" value={sport} onChange={(event) => setSport(event.target.value)}>{["Futbal", "Hokej", "Florbal", "Tenis", "Stolný tenis", "Šípky", "Basketbal"].map((name) => <option key={name}>{name}</option>)}</select><span className="mt-2 block text-sm text-slate-500">{sport === "Stolný tenis" ? "Pre tento šport je k dispozícii tímový formát. " : ""}Prepnutie športu vymaže neuložené nastavenia formulára.</span></label>{sport === "Šípky" && !props.editSource && !props.repeatSource ? <DartsTournamentForm key={sport}/> : sport === "Tenis" ? <TennisTournamentForm key={sport} creationRequestId={props.creationRequestId} repeatSource={props.repeatSource?.sport === sport ? props.repeatSource : null} editSource={props.editSource} /> : <TeamTournamentForm key={sport} {...props} sport={sport} />}</>;
 }
 function TeamTournamentForm({ clubs, repeatSource, editSource, sport, creationRequestId }: FormProps & { sport: string }) {
   const source = editSource ?? repeatSource;
