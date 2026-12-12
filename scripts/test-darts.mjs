@@ -4,7 +4,10 @@ import { createDartsBracket, dartsWinner } from "../lib/darts.ts";
 const settings = { discipline: "singles", game: 501, out: "double", legsToWin: 3, semifinalLegsToWin: 4, finalLegsToWin: 5, boards: 4 };
 for (let n = 2; n <= 256; n++) {
   const names = Array.from({length:n}, (_,i)=>`Player ${i+1}`);
+  if ((n & (n - 1)) !== 0) { assert.throws(() => createDartsBracket(names, settings)); continue; }
   const matches = createDartsBracket(names, settings);
+  assert.equal(matches.filter(m => m.round === 1).length, n / 2);
+  assert.equal(matches.at(-1).round, Math.log2(n));
   assert.equal(matches.length,n-1);
   const seen = new Set(), references = new Map(), participants = [];
   for (const match of matches) {
