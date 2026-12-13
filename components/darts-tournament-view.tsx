@@ -12,6 +12,7 @@ export function DartsTournamentView({matches,groups,settings,slug,canScore=false
   return <section className="mx-auto max-w-7xl px-5 py-8 lg:px-8">
     <h2 className="text-2xl font-extrabold">Turnajový pavúk</h2>
     <p className="mt-2 text-sm text-slate-600">{players.length} účastníkov · {matches.length} zápasov</p>
+    {canScore&&!settings&&<p role="alert" className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Chýbajú uložené pravidlá šípok. Výsledky nie je možné bezpečne zadávať, kým organizátor neobnoví pravidlá turnaja.</p>}
     <div className="mt-5 overflow-x-auto rounded-2xl border bg-white p-4">
       <div className="flex min-w-max gap-12">
         {rounds.map((r,ri)=><div key={r} className="w-60"><h3 className="mb-4 text-center font-bold">{roundName(r)}</h3><div className="relative" style={{height:Math.max(1,matches.filter(m=>m.round_number===rounds[0]).length)*224}}>
