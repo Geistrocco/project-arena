@@ -29,7 +29,7 @@ export default async function TournamentAdministration({ params, searchParams }:
 
   const matchCount = plan.matches.length;
   const completion = matchCount ? Math.round(finished * 100 / matchCount) : 0;
-  const isDarts = tournament.sport === "Šípky" && Boolean(plan.darts);
+  const isDarts = tournament.sport === "Šípky";
   const teamTournament = !isDarts && plan.canManage && tournament.sport !== "Tenis";
   const navigation = [
     { label: "Prehľad", href: "#prehlad" },
