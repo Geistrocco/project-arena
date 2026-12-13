@@ -20,7 +20,7 @@ export default async function TournamentDetail({ params, searchParams }: { param
   const supabase = await createClient();
   const { data: applicationSummary } = await supabase.rpc("get_tournament_application_summary", { p_slug: slug });
   const acceptedNames = Array.isArray(applicationSummary?.accepted) ? applicationSummary.accepted as string[] : [];
-  const isDarts = tournament.sport === "Šípky" && Boolean(plan?.darts);
+  const isDarts = tournament.sport === "Šípky";
   const free = tournament.capacity - tournament.registered; const full = free <= 0;
   const clubs = (tournament.participantClubIds ?? []).map((id) => clubsById.get(id)).filter((club) => club !== undefined);
   const names = clubs.length ? clubs.map((club) => club.name) : tournament.participants;
