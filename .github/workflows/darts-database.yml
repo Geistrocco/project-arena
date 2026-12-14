@@ -27,3 +27,7 @@ jobs:
         env:
           PGPASSWORD: local-test-only
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/darts_guard_isolated.sql
+      - name: Test tournament settings persistence
+        env:
+          PGPASSWORD: local-test-only
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/darts_persistence_isolated.sql
