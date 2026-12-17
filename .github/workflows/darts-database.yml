@@ -31,3 +31,23 @@ jobs:
         env:
           PGPASSWORD: local-test-only
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/darts_persistence_isolated.sql
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18.0'
+      - name: Exercise actual persistence and scoring RPCs with generated bracket
+        env:
+          PGPASSWORD: local-test-only
+        run: |
+          plan=$(node --disable-warning=ExperimentalWarning --input-type=module - <<'NODE'
+          import { registerHooks } from 'node:module';
+          registerHooks({resolve(specifier, context, nextResolve) {
+            if (specifier === './darts' && context.parentURL?.endsWith('/lib/darts-storage-plan.ts')) return nextResolve('./darts.ts', context);
+            return nextResolve(specifier, context);
+          }});
+          const {createDartsStoragePlan}=await import('./lib/darts-storage-plan.ts');
+          const names=Array.from({length:8},(_,i)=>'Player '+(i+1));
+          const plan=createDartsStoragePlan(names,8,'09:00',{discipline:'singles',game:501,out:'double',legsToWin:3,semifinalLegsToWin:4,finalLegsToWin:5,boards:4});
+          console.log(JSON.stringify({...plan,ranking_rule:'head_to_head',withdrawal_rule:'keep',forfeit_score:3,preferred_end:'09:00'}));
+          NODE
+          )
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -v "darts_plan=$plan" -f supabase/tests/darts_rpc_integration.sql
