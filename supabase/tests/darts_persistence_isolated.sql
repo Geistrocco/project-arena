@@ -2,11 +2,11 @@
 begin;
 create schema auth;
 create function auth.uid() returns uuid language sql stable as $$ select '00000000-0000-0000-0000-000000000001'::uuid $$;
-create table public.tournaments(slug text primary key, organizer_id uuid, country text, region text, surface text, format_settings jsonb default '{}', ranking_rule text, withdrawal_rule text, forfeit_score integer);
+create table public.tournaments(slug text primary key, organizer_id uuid, sport text, country text, region text, surface text, format_settings jsonb default '{}', ranking_rule text, withdrawal_rule text, forfeit_score integer);
 -- Stub only the lower-level creation RPC; exercise the real location migration.
 create function public.create_tournament_with_plan(text,text,text,date,text,integer,integer,integer,numeric,text,text,text[],text[],time,integer,integer,boolean,time,integer,text,integer,boolean,jsonb) returns text language plpgsql as $$
 begin
- insert into public.tournaments(slug,organizer_id) values($1,auth.uid());
+ insert into public.tournaments(slug,organizer_id,sport) values($1,auth.uid(),$2);
  return $1;
 end $$;
 \ir ../migrations/20261213123000_restore_tournament_format_persistence.sql
