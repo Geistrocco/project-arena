@@ -1,3 +1,4 @@
+import { DartsTournamentView } from "@/components/darts-tournament-view";
 import { TournamentCoverPicker } from "@/components/tournament-cover-picker";
 import { saveTournamentCover } from "./cover-actions";
 import {TournamentInvitations} from "@/components/tournament-invitations";
@@ -28,7 +29,8 @@ export default async function TournamentAdministration({ params, searchParams }:
 
   const matchCount = plan.matches.length;
   const completion = matchCount ? Math.round(finished * 100 / matchCount) : 0;
-  const teamTournament = plan.canManage && tournament.sport !== "Tenis";
+  const isDarts = tournament.sport === "Šípky";
+  const teamTournament = !isDarts && plan.canManage && tournament.sport !== "Tenis";
   const navigation = [
     { label: "Prehľad", href: "#prehlad" },
     ...(teamTournament ? [
@@ -36,7 +38,7 @@ export default async function TournamentAdministration({ params, searchParams }:
       { label: "Prihlášky tímov", href: "#prihlaska" },
       { label: "Rozlosovanie", href: `/turnaje/${slug}/rozlosovanie` },
     ] : []),
-    { label: "Zápasy a výsledky", href: "#zapasy" },
+    { label: isDarts ? "Pavúk a výsledky" : "Zápasy a výsledky", href: "#zapasy" },
     ...(plan.canManage ? [
       { label: "Poverené osoby", href: "#poverenia" },
       { label: "História zmien", href: "#historia" },
@@ -73,7 +75,7 @@ export default async function TournamentAdministration({ params, searchParams }:
       </aside>
       <div className="min-w-0">
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          <Stat icon={<UsersIcon/>} label={tournament.sport === "Tenis" ? "Hráči / dvojice v rozpise" : "Miesta v rozpise"} value={String(teams)} />
+          <Stat icon={<UsersIcon/>} label={isDarts ? "Účastníci v rozpise" : tournament.sport === "Tenis" ? "Hráči / dvojice v rozpise" : "Miesta v rozpise"} value={String(teams)} />
           <Stat icon={<CalendarIcon/>} label="Zápasy v rozpise" value={String(matchCount)} />
           <Stat icon={<CheckIcon/>} label="Výsledky zapísané" value={String(finished)} />
           <Stat icon={<TrophyIcon/>} label="Zápasy bez výsledku" value={String(matchCount - finished)} />
@@ -108,11 +110,11 @@ export default async function TournamentAdministration({ params, searchParams }:
         {teamTournament && <TournamentWorkflow slug={slug} date={tournament.date} finished={finished} matchCount={matchCount} locked={Boolean(plan.lockedAt)}/>}
         <div className="mt-8"><TournamentResultStatus lockedAt={plan.lockedAt} finished={plan.matches.length > 0 && finished === plan.matches.length} /></div>
         {plan.canManage && <div id="potvrdenie-vysledkov" className="scroll-mt-40"><TournamentResultLock slug={slug} lockedAt={plan.lockedAt} unfinished={plan.matches.filter((m) => m.status !== "finished" || m.home_score === null || m.away_score === null).length} matchCount={plan.matches.length} /></div>}
-        {plan.canManage && tournament.sport !== "Tenis" && <TournamentInvitations slug={slug} filter={query.pozvanky}/>}
-        {plan.canManage && tournament.sport !== "Tenis" && <div className="mt-8"><TournamentApplications slug={slug} admin/></div>}
-        {plan.canManage && tournament.sport !== "Tenis" && <TournamentIncidentsPanel slug={slug} groups={plan.groups} matches={plan.matches} incidents={plan.incidents} locked={Boolean(plan.lockedAt)} sport={tournament.sport}/>}
-        {plan.canManage && <TournamentTieDecisions slug={slug} groups={plan.groups} matches={plan.matches} locked={Boolean(plan.lockedAt)}/>}
-        <div id="zapasy" className="mt-10 scroll-mt-40"><TournamentPlan incidents={plan.incidents} embedded slug={slug} groups={plan.groups} matches={plan.matches} canManage={plan.canManage} canScore={plan.canScore && !plan.lockedAt} resultsLocked={Boolean(plan.lockedAt)} /></div>
+        {!isDarts && plan.canManage && tournament.sport !== "Tenis" && <TournamentInvitations slug={slug} filter={query.pozvanky}/>}
+        {!isDarts && plan.canManage && tournament.sport !== "Tenis" && <div className="mt-8"><TournamentApplications slug={slug} admin/></div>}
+        {!isDarts && plan.canManage && tournament.sport !== "Tenis" && <TournamentIncidentsPanel slug={slug} groups={plan.groups} matches={plan.matches} incidents={plan.incidents} locked={Boolean(plan.lockedAt)} sport={tournament.sport}/>}
+        {!isDarts && plan.canManage && <TournamentTieDecisions slug={slug} groups={plan.groups} matches={plan.matches} locked={Boolean(plan.lockedAt)}/>}
+        <div id="zapasy" className="mt-10 scroll-mt-40">{isDarts ? <><DartsTournamentView matches={plan.matches} groups={plan.groups} settings={plan.darts} slug={slug} canScore={plan.canScore && !plan.lockedAt}/></> : <TournamentPlan incidents={plan.incidents} embedded slug={slug} groups={plan.groups} matches={plan.matches} canManage={plan.canManage} canScore={plan.canScore && !plan.lockedAt} resultsLocked={Boolean(plan.lockedAt)} />}</div>
 
         {plan.canManage && <div id="poverenia" className="mt-10 grid scroll-mt-40 gap-8 xl:grid-cols-[1.2fr_0.8fr]">
           <TournamentScorekeepers embedded slug={slug} scorekeepers={plan.scorekeepers} />

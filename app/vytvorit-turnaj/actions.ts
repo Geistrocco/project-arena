@@ -7,6 +7,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {tournamentClubIds,tournamentClubNames} from "@/lib/tournament-clubs";
 import { createTournamentPlan } from "@/lib/tournament-plan";
+import { createDartsStoragePlan } from "@/lib/darts-storage-plan";
+import type { DartsSettings } from "@/lib/darts";
 import { createTennisPlan } from "@/lib/tennis-plan";
 import { resolveTournamentFormat } from "@/lib/tournament-format";
 import { isCountry, isRegion, isSurface } from "@/lib/tournament-location";
@@ -23,10 +25,10 @@ export async function createTournament(formData: FormData) {
   if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(requestId)) {
     throw new Error("Obnovte formulár a skúste turnaj uložiť znova.");
   }
-  const name = text("name", 140); const sport = text("sport", 40); const category = text("category", 30).toUpperCase();
+  const name = text("name", 140); const sport = text("sport", 40); const category = text("category", 30).toUpperCase() || (sport === "Šípky" ? "OPEN" : "");
   const date = text("date", 10); const place = text("place", 180); const capacity = number("teams");
-  const country = text("country", 20); const region = text("region", 60); const surface = text("surface", 60);
-  const fields = number("fields"); const duration = number("duration"); const fee = number("fee");
+  const country = text("country", 20); const region = text("region", 60); const surface = sport === "Šípky" ? "Iný povrch" : text("surface", 60);
+  const fields = number("fields"); const duration = sport === "Šípky" ? 1 : number("duration"); const fee = number("fee");
   const startTime = text("startTime", 5); const lunchBreak = formData.get("lunchBreak") === "on";
   const lunchStart = lunchBreak ? text("lunchStart", 5) : null; const lunchDuration = lunchBreak ? number("lunchDuration") : null;
   const tournamentType = types[text("type", 30)]; const visibility = visibilities[text("visibility", 40)];
@@ -46,14 +48,17 @@ export async function createTournament(formData: FormData) {
   const teamNames = [...new Set([...selectedNames, ...customTeams])];
   if (teamNames.length > capacity) throw new Error("Počet vybraných tímov je vyšší než kapacita turnaja.");
   if (sport === "Tenis" && clubIds.length) throw new Error("V tenisovom turnaji zadajte hráčov alebo dvojice, nie futbalové kluby.");
-  const format = resolveTournamentFormat(formData, { sport, teamCount: capacity, fieldCount: fields, matchMinutes: duration, startTime, lunchBreak, lunchStart, lunchDuration });
+  const darts = sport === "Šípky" ? { discipline: text("dartsDiscipline",20), game: number("dartsGame"), out: text("dartsOut",10), legsToWin: number("dartsLegs"), semifinalLegsToWin: number("dartsSemiLegs"), finalLegsToWin: number("dartsFinalLegs"), boards: fields } as DartsSettings : null;
+  if (darts && (clubIds.length || customTeams.length !== capacity || teamNames.length !== capacity || formData.get("formatChoice") !== "darts_knockout")) throw new Error("Zadajte všetkých účastníkov šípkového turnaja bez klubov.");
+  const dartsPlan = darts ? createDartsStoragePlan(customTeams, capacity, startTime, darts) : null;
+  const format = dartsPlan ? {gameSystem:"round_robin" as const,qualifiers:null,thirdPlace:false,tennis:null,groupSizes:undefined,finalMode:undefined,formatSettings:dartsPlan.format_settings,preferredEnd:startTime} : resolveTournamentFormat(formData, { sport, teamCount: capacity, fieldCount: fields, matchMinutes: duration, startTime, lunchBreak, lunchStart, lunchDuration });
   const { gameSystem, qualifiers, thirdPlace } = format;
   const withdrawalRule = String(formData.get("withdrawalRule") ?? "keep");
   const forfeitScore = Number(formData.get("forfeitScore") ?? 3);
   if (!["keep","annul"].includes(withdrawalRule) || !Number.isInteger(forfeitScore) || forfeitScore < 1 || forfeitScore > 999) throw new Error("Skontrolujte pravidlá kontumácie a odstúpenia.");
   const rankingRule = String(formData.get("rankingRule") ?? "head_to_head");
   if (!["head_to_head","overall","legacy"].includes(rankingRule)) throw new Error("Vyberte pravidlá rovnosti bodov.");
-  const plan = { ...(format.tennis ? createTennisPlan({ teamNames, teamCount:capacity, fieldCount:fields, matchMinutes:duration, startTime, lunchBreak, lunchStart, lunchDuration, gameSystem },format.tennis) : createTournamentPlan({ teamNames, teamCount: capacity, fieldCount: fields, matchMinutes: duration, startTime, lunchBreak, lunchStart, lunchDuration, gameSystem, groupSizes: format.groupSizes, finalMode: format.finalMode, qualifiersPerGroup: qualifiers ?? undefined, thirdPlaceMatch: thirdPlace })), ranking_rule: rankingRule, withdrawal_rule: withdrawalRule, forfeit_score: forfeitScore, format_settings: format.formatSettings, preferred_end: format.preferredEnd };
+  const plan = { ...(dartsPlan ?? (format.tennis ? createTennisPlan({ teamNames, teamCount:capacity, fieldCount:fields, matchMinutes:duration, startTime, lunchBreak, lunchStart, lunchDuration, gameSystem },format.tennis) : createTournamentPlan({ teamNames, teamCount: capacity, fieldCount: fields, matchMinutes: duration, startTime, lunchBreak, lunchStart, lunchDuration, gameSystem, groupSizes: format.groupSizes, finalMode: format.finalMode, qualifiersPerGroup: qualifiers ?? undefined, thirdPlaceMatch: thirdPlace }))), ranking_rule: rankingRule, withdrawal_rule: withdrawalRule, forfeit_score: forfeitScore, format_settings: format.formatSettings, preferred_end: format.preferredEnd };
   const { data: slug, error } = await supabase.rpc("create_tournament_once", {
     p_request_id: requestId,
     p_name: name, p_sport: sport, p_category: category, p_event_date: date, p_place: place,

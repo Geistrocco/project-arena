@@ -63,6 +63,7 @@ export async function getTournamentPlan(slug: string, options: { publicExport?: 
     auditEvents.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
   return {
+    darts: (tournament.format_settings as {darts?: import("@/lib/darts").DartsSettings}|null)?.darts,
     incidents,
     groups: planGroups,
     matches: planMatches,
