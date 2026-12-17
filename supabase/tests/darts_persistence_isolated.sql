@@ -1,5 +1,8 @@
 \set ON_ERROR_STOP on
 begin;
+create role anon;
+create role authenticated;
+create schema private;
 create schema auth;
 create function auth.uid() returns uuid language sql stable as $$ select '00000000-0000-0000-0000-000000000001'::uuid $$;
 create table public.tournaments(slug text primary key, organizer_id uuid, sport text, country text, region text, surface text, format_settings jsonb default '{}', ranking_rule text, withdrawal_rule text, forfeit_score integer);
