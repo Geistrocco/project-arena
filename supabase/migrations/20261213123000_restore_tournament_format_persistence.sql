@@ -34,3 +34,19 @@ begin
   return created_slug;
 end; $$;
 
+
+-- The generic editor always writes the sport column, then can regenerate a
+-- round-robin plan. Darts needs its own editor; never let that generic path
+-- overwrite a knockout or convert an existing tournament into darts.
+create or replace function private.guard_darts_generic_edit()
+returns trigger language plpgsql security invoker set search_path='' as $$
+begin
+  if old.sport='Šípky' or new.sport='Šípky' then
+    raise exception 'DARTS_EDITOR_NOT_SUPPORTED';
+  end if;
+  return new;
+end $$;
+revoke all on function private.guard_darts_generic_edit() from public,anon,authenticated;
+drop trigger if exists darts_generic_edit_guard on public.tournaments;
+create trigger darts_generic_edit_guard before update of sport on public.tournaments
+for each row execute function private.guard_darts_generic_edit();
