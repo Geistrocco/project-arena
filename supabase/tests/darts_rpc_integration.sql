@@ -64,6 +64,15 @@ begin
  select id into strict tid from public.tournaments where slug=slug1 and format_settings=plan->'format_settings';
  if (select count(*) from public.tournament_group_teams where tournament_id=tid)<>8 or (select count(*) from public.tournament_matches where tournament_id=tid)<>7 or (select count(*) from public.tournament_invited_teams where tournament_id=tid)<>8 then raise exception 'Incomplete persisted bracket';end if;
  if exists(select 1 from public.tournament_matches where tournament_id=tid and phase<>'playoff') then raise exception 'Wrong match phase';end if;
+ -- A generic editor cannot rewrite a darts bracket or convert a football tournament.
+ rejected:=false;begin
+ perform public.update_tournament_with_location(slug1,'Edited darts','Šípky','OPEN',current_date,'Test',8,4,10,0,'invitation','all',array[]::text[],names,'09:00',3,15,false,null,null,'round_robin',null,false,plan,true,'Slovensko','Trnavský kraj','Hala');
+ exception when others then if sqlerrm<>'DARTS_EDITOR_NOT_SUPPORTED' then raise;end if;rejected:=true;end;
+ if not rejected then raise exception 'Generic darts editor accepted';end if;
+ rejected:=false;begin
+ perform public.update_tournament_with_location(current_setting('test.football_slug'),'Converted football','Šípky','OPEN',current_date,'Test',8,4,10,0,'invitation','all',array[]::text[],names,'09:00',3,15,false,null,null,'round_robin',null,false,plan||'{"ranking_rule":"legacy"}'::jsonb,true,'Slovensko','Trnavský kraj','Hala');
+ exception when others then if sqlerrm<>'DARTS_EDITOR_NOT_SUPPORTED' then raise;end if;rejected:=true;end;
+ if not rejected then raise exception 'Existing football converted to darts';end if;
  select id into strict mid from public.tournament_matches where tournament_id=tid and match_number=5;
  rejected:=false;begin perform public.update_tournament_match_score(mid,4,1);exception when others then if sqlerrm not in ('WAITING_FOR_PLAYERS','UNRESOLVED_QUALIFIER') then raise;end if;rejected:=true;end;
  if not rejected then raise exception 'Premature semifinal accepted';end if;
@@ -106,6 +115,6 @@ begin
  select id into strict mid from public.tournament_matches where tournament_id=football_id;
  perform public.update_tournament_match_score(mid,2,2);
  if not exists(select 1 from public.tournament_matches where id=mid and home_score=2 and away_score=2) then raise exception 'Football scoring broken';end if;
- raise notice 'PASS: persisted real bracket, idempotency, invalid scores, round targets, winner resolution, permissions, dependent results, result lock, football protection';
+ raise notice 'PASS: persisted real bracket, idempotency, invalid scores, round targets, winner resolution, permissions, dependent results, result lock, generic editor guard, football protection';
 end $$;
 rollback;
